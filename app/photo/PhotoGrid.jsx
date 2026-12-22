@@ -58,15 +58,15 @@ export default function PhotoGrid({ images, highlightImageNames = [] }) {
   const [modalImageReady, setModalImageReady] = useState(false);
   const [modalExifReady, setModalExifReady] = useState(false);
 
-  // Filtering preserves the build-time date order for Other works.
+  const isFiltered = filters.genre !== 'all' || filters.year !== 'all';
   const results = images.filter((item) =>
     (filters.genre === 'all' || item.genre === filters.genre) &&
     (filters.year === 'all' || photoYear(item) === filters.year)
   );
-  const highlightSources = highlightImageNames.map((name) => `/photos/${name}`);
-  const bySource = new Map(results.map((item) => [item.src, item]));
-  const highlightImages = highlightSources.map((src) => bySource.get(src)).filter(Boolean);
-  const otherImages = results.filter((item) => !highlightSources.includes(item.src));
+  const highlightImages = isFiltered ? [] : highlightImageNames
+    .map((name) => images.find((item) => item.src === `/photos/${name}`))
+    .filter(Boolean);
+  const tileImages = isFiltered ? results : results.filter((item) => !highlightImages.includes(item));
 
   const modalShotDate = selectedExif?.shotDate ? formatModalDate(selectedExif.shotDate) : null;
   const modalCamera = selectedExif?.cameraModel || selectedExif?.camera;
@@ -155,7 +155,7 @@ export default function PhotoGrid({ images, highlightImageNames = [] }) {
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
-      <PhotoFilters images={images} filters={filters} onChange={setFilters} count={results.length} isEn={isEn} />
+      <PhotoFilters images={images} filters={filters} isFiltered={isFiltered} onChange={setFilters} count={results.length} isEn={isEn} />
       <motion.div initial={entrance.initial} animate={entrance.animate}>
         {highlightImages.length > 0 && (
           <section className="mb-14">
@@ -172,14 +172,16 @@ export default function PhotoGrid({ images, highlightImageNames = [] }) {
           </section>
         )}
 
-        {otherImages.length > 0 && (
+        {tileImages.length > 0 && (
           <section>
-            <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-2xl font-semibold md:text-3xl">{labels.otherWorks}</h2>
-              <p className="text-sm text-gray-400">{labels.otherWorksDescription}</p>
-            </div>
+            {highlightImages.length > 0 && (
+              <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-2xl font-semibold md:text-3xl">{labels.otherWorks}</h2>
+                <p className="text-sm text-gray-400">{labels.otherWorksDescription}</p>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-              {otherImages.map((item) => renderGridItem(item))}
+              {tileImages.map((item) => renderGridItem(item))}
             </div>
           </section>
         )}
@@ -198,7 +200,7 @@ export default function PhotoGrid({ images, highlightImageNames = [] }) {
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-70" onClick={handleCloseModal}>
-          <div className="relative max-w-[90%] max-h-[90%]" onClick={e => e.stopPropagation()}>
+          <figure className="relative flex max-h-[90dvh] w-[90vw] flex-col lg:w-auto lg:max-w-[90vw]" onClick={e => e.stopPropagation()}>
             <button
               onClick={handleCloseModal}
               aria-label="Close"
@@ -206,40 +208,35 @@ export default function PhotoGrid({ images, highlightImageNames = [] }) {
             >
               &times;
             </button>
-            <div className="relative">
-              <img
-                src={selectedSrc}
-                alt=""
-                className={`w-full h-full object-contain transition-opacity duration-300 ${modalReady ? 'opacity-100' : 'opacity-0'}`}
-                style={{ maxHeight: '90vh', maxWidth: '90vw' }}
-                onLoad={() => setModalImageReady(true)}
-                onError={() => setModalImageReady(true)}
-              />
-              <div
-                className={`absolute inset-0 flex flex-col items-center justify-center gap-3 transition-opacity duration-300 ${
-                  modalReady ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                }`}
-                aria-hidden={modalReady}
-              >
-                <div className="text-[11px] uppercase tracking-[0.45em] text-gray-200">{labels.loading}</div>
-                <div className="h-px w-28 overflow-hidden bg-white/25">
-                  <div className="h-px w-1/2 bg-white/80 animate-pulse" />
-                </div>
+            <img
+              src={selectedSrc}
+              alt=""
+              className={`min-h-0 max-h-[90dvh] object-contain transition-opacity duration-300 ${modalReady ? 'opacity-100' : 'opacity-0'}`}
+              onLoad={() => setModalImageReady(true)}
+              onError={() => setModalImageReady(true)}
+            />
+            <div
+              className={`absolute inset-0 flex flex-col items-center justify-center gap-3 transition-opacity duration-300 ${
+                modalReady ? 'opacity-0 pointer-events-none' : 'opacity-100'
+              }`}
+              aria-hidden={modalReady}
+            >
+              <div className="text-[11px] uppercase tracking-[0.45em] text-gray-200">{labels.loading}</div>
+              <div className="h-px w-28 overflow-hidden bg-white/25">
+                <div className="h-px w-1/2 bg-white/80 animate-pulse" />
               </div>
-              {selectedExif && modalReady && (
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/50 to-transparent px-4 pb-4 pt-10">
-                  <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-gray-100 leading-relaxed">
-                    {modalShotDate && <span>{labels.shotDate}：{modalShotDate}</span>}
-                    {modalCamera && <span>{labels.camera}：{modalCamera}</span>}
-                    {modalLens && <span>{labels.lens}：{modalLens}</span>}
-                    {modalShutter && <span>{labels.ss}：{modalShutter}</span>}
-                    {modalIso && <span>{labels.iso}：{modalIso}</span>}
-                    {modalIris && <span>{labels.iris}：{modalIris}</span>}
-                  </div>
-                </div>
-              )}
             </div>
-          </div>
+            {selectedExif && modalReady && (
+              <figcaption className="flex shrink-0 flex-wrap gap-x-4 gap-y-1 bg-black/90 px-4 py-3 text-xs leading-relaxed text-gray-100 [overflow-wrap:anywhere] lg:pointer-events-none lg:absolute lg:inset-x-0 lg:bottom-0 lg:gap-y-2 lg:bg-transparent lg:bg-gradient-to-t lg:from-black/80 lg:via-black/50 lg:to-transparent lg:pb-4 lg:pt-10">
+                {modalShotDate && <span>{labels.shotDate}：{modalShotDate}</span>}
+                {modalCamera && <span>{labels.camera}：{modalCamera}</span>}
+                {modalLens && <span>{labels.lens}：{modalLens}</span>}
+                {modalShutter && <span>{labels.ss}：{modalShutter}</span>}
+                {modalIso && <span>{labels.iso}：{modalIso}</span>}
+                {modalIris && <span>{labels.iris}：{modalIris}</span>}
+              </figcaption>
+            )}
+          </figure>
         </div>
       )}
     </div>

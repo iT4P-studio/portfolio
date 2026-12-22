@@ -14,7 +14,7 @@ export function photoYear(item) {
   return (item.exif?.shotDate || item.publishedDate)?.slice(0, 4) || 'unknown';
 }
 
-export default function PhotoFilters({ images, filters, onChange, count, isEn }) {
+export default function PhotoFilters({ images, filters, isFiltered, onChange, count, isEn }) {
   const lang = isEn ? 'en' : 'ja';
   const availableGenres = new Set(images.map((item) => item.genre));
   const years = [...new Set(images.map(photoYear))].sort((a, b) => {
@@ -22,7 +22,6 @@ export default function PhotoFilters({ images, filters, onChange, count, isEn })
     if (b === 'unknown') return -1;
     return Number(b) - Number(a);
   });
-  const isFiltered = filters.genre !== 'all' || filters.year !== 'all';
 
   return (
     <div className="mb-7 sm:mb-10">
@@ -53,19 +52,24 @@ export default function PhotoFilters({ images, filters, onChange, count, isEn })
           })}
         </div>
         <div className="flex w-full items-center justify-between gap-5 text-sm lg:w-auto">
-          <select
-            aria-label={isEn ? 'Year taken or posted' : '撮影年・投稿年'}
-            value={filters.year}
-            onChange={(event) => onChange({ ...filters, year: event.target.value })}
-            className="min-h-11 cursor-pointer rounded border border-white/30 bg-black px-3 text-white [color-scheme:dark] hover:border-white/70 lg:min-h-9"
-          >
-            <option value="all">{isEn ? 'All years' : 'すべての年'}</option>
-            {years.map((year) => (
-              <option key={year} value={year}>
-                {year === 'unknown' ? (isEn ? 'Unknown year' : '年不明') : (isEn ? year : `${year}年`)}
-              </option>
-            ))}
-          </select>
+          <div className="relative inline-flex shrink-0 items-center">
+            <select
+              aria-label={isEn ? 'Year taken or posted' : '撮影年・投稿年'}
+              value={filters.year}
+              onChange={(event) => onChange({ ...filters, year: event.target.value })}
+              className="h-11 cursor-pointer appearance-none rounded border border-white/30 bg-black pl-3 pr-9 text-left leading-5 text-white [color-scheme:dark] hover:border-white/70 lg:h-9"
+            >
+              <option value="all">{isEn ? 'All years' : 'すべての年'}</option>
+              {years.map((year) => (
+                <option key={year} value={year}>
+                  {year === 'unknown' ? (isEn ? 'Unknown year' : '年不明') : (isEn ? year : `${year}年`)}
+                </option>
+              ))}
+            </select>
+            <svg aria-hidden="true" className="pointer-events-none absolute right-3" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </div>
           <button
             type="button"
             disabled={!isFiltered}
