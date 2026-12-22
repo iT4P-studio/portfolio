@@ -34,12 +34,12 @@ export default function HomeClient({ slides }) {
     >
       <Image
         src={image}
-        alt={label}
+        alt=""
         fill
         className="object-cover"
       />
-      <div className="absolute inset-0 bg-white opacity-0 group-hover:opacity-70 transition duration-300" />
-      <span className="relative text-2xl font-semibold text-black opacity-0 group-hover:opacity-100 transition duration-300">
+      <div className="absolute inset-0 bg-black/50 transition-colors duration-300 group-hover:bg-white/80 group-focus-visible:bg-white/80" />
+      <span className="relative text-2xl font-semibold tracking-wider text-white transition-colors duration-300 group-hover:text-black group-focus-visible:text-black">
         {label}
       </span>
     </Link>
@@ -90,7 +90,7 @@ export default function HomeClient({ slides }) {
       const timer = setTimeout(() => setVisibleCount((c) => c + 1), 600);
       return () => clearTimeout(timer);
     }
-  }, [visibleCount]);
+  }, [visibleCount, phrasesWithComma.length]);
 
   // スライドショー切り替え: テキスト全表示後に開始
   useEffect(() => {
@@ -99,7 +99,7 @@ export default function HomeClient({ slides }) {
       setSlideIndex((i) => (i + 1) % slides.length);
     }, 4000);
     return () => clearInterval(id);
-  }, [slides.length, visibleCount]);
+  }, [slides.length, visibleCount, phrasesWithComma.length]);
 
   return (
     <div className="relative flex flex-col">
@@ -173,14 +173,9 @@ export default function HomeClient({ slides }) {
       </div>
 
       {/* Photo/Movie リンクセクション */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.5, delay: phrasesWithComma.length * 0.25 + 0.5 }}
-        className="relative z-10 flex flex-col md:flex-row h-screen"
-      >
+      <div className="relative z-10 flex flex-col md:flex-row h-screen">
         {primaryLinks.map((link) => renderPrimaryCard(link, 'flex-1'))}
-      </motion.div>
+      </div>
 
       <motion.section
         initial={{ opacity: 0 }}

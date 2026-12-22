@@ -117,7 +117,7 @@ export default function RootLayout({ children }) {
           <Header />
 
           {/* ページごとの内容 */}
-          <main className="flex-grow overflow-hidden">
+          <main className="flex-grow overflow-clip">
             {children}
           </main>
 

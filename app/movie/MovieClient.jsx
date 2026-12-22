@@ -3,13 +3,13 @@
 import React, { useMemo } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useLanguage } from "../components/LanguageProvider";
+import useIntersection from "../components/useIntersection";
 
 /**
  * MovieWorksページ
  * - 一覧は区切り線で分ける
  * - 余裕がある場合は2段組で表示
  * - 日付を「タイトルの上」に表示 (小文字)
- * - タイトルは1行に収める (whitespace-nowrap)
  */
 
 export default function MovieClient() {
@@ -270,7 +270,7 @@ export default function MovieClient() {
   );
 }
 
-/** 各作品カード: 日付(小文字) + タイトル(1行) + [左: 埋め込み, 右: キャプション] */
+/** 各作品カード */
 function MediaItem({ date, title, type, embedUrl, caption }) {
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
@@ -280,17 +280,7 @@ function MediaItem({ date, title, type, embedUrl, caption }) {
           {date}
         </div>
 
-        {/* タイトル(1行) */}
-        <h2
-          className="
-            text-2xl sm:text-3xl font-semibold tracking-tight
-            block max-w-full
-            whitespace-nowrap 
-            overflow-hidden 
-            text-ellipsis
-          "
-          style={{ lineHeight: "1.2" }}
-        >
+        <h2 className="mt-1 text-balance text-2xl font-semibold leading-snug tracking-tight [overflow-wrap:anywhere] sm:text-3xl">
           {title}
         </h2>
       </div>
@@ -322,7 +312,7 @@ function FeaturedItem({ date, title, embedUrl, caption }) {
         <div className="text-xs text-gray-500 tracking-[0.35em] whitespace-nowrap overflow-hidden text-ellipsis">
           {date}
         </div>
-        <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight">
+        <h2 className="mt-1 text-balance text-3xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-4xl">
           {title}
         </h2>
       </div>
@@ -338,15 +328,20 @@ function FeaturedItem({ date, title, embedUrl, caption }) {
 
 /** 動画埋め込み(iframe) */
 function VideoEmbed({ embedUrl, title }) {
+  const [ref, isNear] = useIntersection({ rootMargin: "300px", threshold: 0 });
   return (
-    <iframe
-      src={embedUrl}
-      title={title}
-      className="absolute top-0 left-0 w-full h-full"
-      frameBorder="0"
-      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-      allowFullScreen
-    />
+    <div ref={ref} className="absolute inset-0 bg-white/5">
+      {isNear && (
+        <iframe
+          src={embedUrl}
+          title={title}
+          className="h-full w-full"
+          loading="lazy"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowFullScreen
+        />
+      )}
+    </div>
   );
 }
 
@@ -356,6 +351,7 @@ function ImageEmbed({ imageUrl, title }) {
     <img
       src={imageUrl}
       alt={title}
+      loading="lazy"
       className="absolute top-0 left-0 w-full h-full object-cover"
     />
   );

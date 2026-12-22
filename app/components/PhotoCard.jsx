@@ -6,6 +6,7 @@ import useIntersection from './useIntersection';
 
 export default function PhotoCard({
   src,
+  thumbnail,
   alt = '',
   exif,
   dateText,
@@ -19,6 +20,7 @@ export default function PhotoCard({
   onClick,
   onImageLoad,
   onExifResolved,
+  preserveAspectRatio = false,
 }) {
   const [ref, isVisible] = useIntersection({ threshold: 0.1, rootMargin: '200px' });
   const [resolvedExif, setResolvedExif] = useState(exif || null);
@@ -63,7 +65,7 @@ export default function PhotoCard({
     return () => {
       cancelled = true;
     };
-  }, [resolvedExif, isVisible, src]);
+  }, [enableClientExif, resolvedExif, isVisible, src]);
 
   const shotDate = resolvedExif?.shotDate;
   const displayDate = dateText || shotDate;
@@ -79,21 +81,41 @@ export default function PhotoCard({
   return (
     <div
       ref={ref}
-      className={`transition-all duration-700 ease-out opacity-0 translate-y-8 ${isVisible ? 'opacity-100 translate-y-0' : ''}`}
+      className={`motion-safe:transition-all motion-safe:duration-500 ease-out ${isVisible ? 'opacity-100' : 'opacity-0 motion-safe:translate-y-4'}`}
     >
-      <button type="button" className="relative block w-full aspect-square overflow-hidden" onClick={handleClick}>
+      <button
+        type="button"
+        className={`relative block w-full overflow-hidden bg-black ${preserveAspectRatio ? '' : 'aspect-square'}`}
+        onClick={handleClick}
+      >
         {shouldRenderImage && (
-          <Image
-            src={src}
-            alt={alt}
-            fill
-            className="object-cover"
-            loading={loading}
-            priority={priority}
-            decoding={decoding}
-            onLoadingComplete={onImageLoad}
-            onError={onImageLoad}
-          />
+          <picture className="block">
+            {thumbnail && <source type="image/webp" srcSet={thumbnail} />}
+            {preserveAspectRatio ? (
+              <img
+                src={src}
+                alt={alt}
+                className="block h-auto w-full [aspect-ratio:auto_3/2]"
+                loading={loading}
+                decoding={decoding}
+                fetchPriority={priority ? 'high' : undefined}
+                onLoad={onImageLoad}
+                onError={onImageLoad}
+              />
+            ) : (
+              <Image
+                src={src}
+                alt={alt}
+                fill
+                className="object-cover"
+                loading={loading}
+                priority={priority}
+                decoding={decoding}
+                onLoad={onImageLoad}
+                onError={onImageLoad}
+              />
+            )}
+          </picture>
         )}
         {hasExif && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/40 to-transparent px-2 pb-2 pt-6">

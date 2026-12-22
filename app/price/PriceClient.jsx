@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
+import AmbientBackground from "../components/AmbientBackground";
 import { useLanguage } from "../components/LanguageProvider";
 
 const PLAN_COPY = {
@@ -48,6 +49,19 @@ const PLAN_COPY = {
   ],
 };
 
+const ESTIMATE_DETAILS = {
+  ja: [
+    ["適用条件", "掲載額は各プランの1日あたりの目安です。撮影・配信の規模、必要な機材や人数、編集の範囲、納品形式によって金額が変わります。"],
+    ["拘束時間", "撮影当日の集合から準備・リハーサル・撤収までの予定をお知らせください。日額で対応できる時間と、延長時の料金はお見積もりの際にご確認ください。"],
+    ["交通費・宿泊費", "会場の住所と最寄り駅をお知らせください。交通費や駐車料金、遠方での宿泊費が見積額に含まれるかは、案件ごとにご確認ください。"],
+  ],
+  en: [
+    ["Daily rates", "The rates above are starting prices per day. The scope of the shoot or stream, crew, equipment, editing and delivery format affect the total."],
+    ["Hours on site", "Please share the schedule from call time through setup, rehearsal and wrap. Confirm the hours covered by the daily rate and any overtime charges when requesting a quote."],
+    ["Travel and lodging", "Please include the venue address and nearest station. Confirm whether the quote includes travel, parking and any accommodation needed for distant locations."],
+  ],
+};
+
 const createVariants = (reduceMotion) => {
   const baseEase = [0.16, 1, 0.3, 1];
   return {
@@ -82,39 +96,15 @@ const createVariants = (reduceMotion) => {
   };
 };
 
-function AmbientBackground() {
-  return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden">
-      <div
-        className="absolute inset-0 opacity-30"
-        style={{
-          backgroundImage:
-            "linear-gradient(rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.06) 1px, transparent 1px)",
-          backgroundSize: "120px 120px",
-        }}
-      />
-      <motion.div
-        className="absolute -top-32 -left-20 h-72 w-72 rounded-full bg-white/10 blur-3xl"
-        animate={{ opacity: [0.2, 0.45, 0.2], scale: [1, 1.08, 1] }}
-        transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
-      />
-      <motion.div
-        className="absolute bottom-0 right-0 h-96 w-96 rounded-full bg-white/10 blur-3xl"
-        animate={{ opacity: [0.15, 0.35, 0.15], scale: [1, 1.05, 1] }}
-        transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
-      />
-    </div>
-  );
-}
-
 export default function PriceClient() {
   const reduceMotion = useReducedMotion();
   const variants = useMemo(() => createVariants(reduceMotion), [reduceMotion]);
   const { isEn } = useLanguage();
   const plans = isEn ? PLAN_COPY.en : PLAN_COPY.ja;
+  const estimateDetails = isEn ? ESTIMATE_DETAILS.en : ESTIMATE_DETAILS.ja;
 
   return (
-    <main className="relative min-h-[calc(100vh-60px)] bg-black text-white">
+    <div className="relative min-h-[calc(100vh-60px)] bg-black text-white">
       <AmbientBackground />
       <div className="relative z-10 mx-auto max-w-6xl px-6 py-12">
         <motion.div variants={variants.container} initial="initial" animate="animate">
@@ -126,8 +116,8 @@ export default function PriceClient() {
             <h1 className="mt-4 text-4xl font-semibold md:text-5xl">{isEn ? "Price" : "料金"}</h1>
             <p className="mt-4 text-sm text-gray-300 md:text-base">
               {isEn
-                ? "Pricing varies depending on the content and requirements. Feel free to reach out anytime."
-                : "料金は撮影内容等によって大きく変動することがございます。ぜひ一度、お気軽にお問い合わせください。"}
+                ? "For a quote, please include the date, location, schedule and what you need delivered."
+                : "お見積もりの際は、ご希望の日程、場所、当日の進行予定、納品内容をお知らせください。"}
             </p>
           </motion.div>
 
@@ -158,8 +148,19 @@ export default function PriceClient() {
               </motion.div>
             ))}
           </motion.div>
+          <motion.section variants={variants.item} className="mt-14">
+            <h2 className="text-2xl font-semibold">{isEn ? "Planning your quote" : "お見積もりの確認事項"}</h2>
+            <dl className="mt-5 divide-y divide-white/15 border-y border-white/15">
+              {estimateDetails.map(([title, text]) => (
+                <div key={title} className="grid gap-2 py-5 sm:grid-cols-[12rem_1fr] sm:gap-6">
+                  <dt className="font-medium">{title}</dt>
+                  <dd className="max-w-3xl text-sm leading-7 text-gray-300 md:text-base md:leading-7">{text}</dd>
+                </div>
+              ))}
+            </dl>
+          </motion.section>
         </motion.div>
       </div>
-    </main>
+    </div>
   );
 }

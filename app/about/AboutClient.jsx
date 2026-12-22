@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import React, { useMemo } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import Image from "next/image";
+import AmbientBackground from "../components/AmbientBackground";
 import { useLanguage } from "../components/LanguageProvider";
 
 const ABOUT_COPY = {
@@ -14,7 +15,7 @@ const ABOUT_COPY = {
       ["2023/6", "ニコンプロフェッショナルサービス（NPS） 入会"],
       ["2023/10", "乙種第4類危険物取扱者 合格"],
       ["2024/7", "応用情報技術者試験 合格"],
-      ["2026/3", "筑波大学 情報学群 知識情報・図書館学類 卒業（見込み）"],
+      ["2026/3", "筑波大学 情報学群 知識情報・図書館学類 卒業"],
     ],
     historyGroups: [
       { period: "バレーボール", items: ["SV.LEAGUE"] },
@@ -66,7 +67,7 @@ const ABOUT_COPY = {
       ["2023/6", "Joined Nikon Professional Services (NPS)"],
       ["2023/10", "Hazardous Materials Handler Class 4 — Passed"],
       ["2024/7", "Applied Information Technology Engineer Exam — Passed"],
-      ["2026/3", "University of Tsukuba, School of Informatics (Expected)"],
+      ["2026/3", "University of Tsukuba, School of Informatics (Graduated)"],
     ],
     historyGroups: [
       { period: "Volleyball", items: ["SV.LEAGUE"] },
@@ -122,17 +123,6 @@ const links = [
   { href: "https://momee.mt/", icon: "/images/icons/momee.mt.svg" },
 ];
 
-function useWindowSize() {
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    const onResize = () => setWidth(window.innerWidth);
-    window.addEventListener("resize", onResize);
-    onResize();
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
-  return width;
-}
-
 const createVariants = (reduceMotion) => {
   const baseEase = [0.16, 1, 0.3, 1];
   return {
@@ -147,12 +137,6 @@ const createVariants = (reduceMotion) => {
         y: 0,
         filter: "blur(0px)",
         transition: { duration: reduceMotion ? 0 : 0.7, ease: baseEase },
-      },
-      exit: {
-        opacity: 0,
-        y: reduceMotion ? 0 : -24,
-        filter: reduceMotion ? "blur(0px)" : "blur(8px)",
-        transition: { duration: reduceMotion ? 0 : 0.5, ease: baseEase },
       },
     },
     title: {
@@ -190,60 +174,29 @@ const createVariants = (reduceMotion) => {
   };
 };
 
-function AmbientBackground() {
-  return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden">
-      <div
-        className="absolute inset-0 opacity-30"
-        style={{
-          backgroundImage:
-            "linear-gradient(rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.06) 1px, transparent 1px)",
-          backgroundSize: "120px 120px",
-        }}
-      />
-      <motion.div
-        className="absolute -top-32 -left-20 h-72 w-72 rounded-full bg-white/10 blur-3xl"
-        animate={{ opacity: [0.2, 0.45, 0.2], scale: [1, 1.08, 1] }}
-        transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
-      />
-      <motion.div
-        className="absolute bottom-0 right-0 h-96 w-96 rounded-full bg-white/10 blur-3xl"
-        animate={{ opacity: [0.15, 0.35, 0.15], scale: [1, 1.05, 1] }}
-        transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
-      />
-    </div>
-  );
-}
-
-function ProfileBackdrop({
-  className = "",
-  imageClassName = "opacity-15",
-  sizeClassName = "h-[38vw] w-[38vw] min-h-[220px] min-w-[220px] max-h-[420px] max-w-[420px]",
-  frameClassName = "overflow-hidden",
-}) {
+function ProfileBackdrop() {
   const maskStyle = {
     WebkitMaskImage: "radial-gradient(circle, rgba(0,0,0,1) 62%, rgba(0,0,0,0) 100%)",
     maskImage: "radial-gradient(circle, rgba(0,0,0,1) 62%, rgba(0,0,0,0) 100%)",
   };
   return (
-    <div className={`pointer-events-none absolute right-0 top-1/2 z-0 -translate-y-1/2 ${className}`}>
-      <div className={`relative ${sizeClassName} ${imageClassName} ${frameClassName}`} style={maskStyle}>
+    <div className="pointer-events-none absolute right-6 top-0 lg:right-16">
+      <div className="relative aspect-square w-[60vw] max-w-[260px] overflow-hidden opacity-[0.16] lg:w-[38vw] lg:max-w-[420px] lg:opacity-[0.22]" style={maskStyle}>
         <Image
           src="/icons/Z6ii_260212_1.jpg"
-          alt="Profile"
+          alt=""
           fill
           sizes="(max-width: 640px) 60vw, 38vw"
           className="object-cover shadow-[0_0_80px_rgba(255,255,255,0.08)]"
-          priority={false}
         />
       </div>
     </div>
   );
 }
 
-function SectionShell({ index, title, variants, children, className = "" }) {
+function SectionShell({ index, title, variants, children }) {
   return (
-    <div className={`w-full max-w-3xl ${className}`}>
+    <div className="w-full max-w-3xl">
       <div className="mb-8">
         <div className="flex items-center gap-4">
           <motion.span variants={variants.fade} className="text-[11px] tracking-[0.45em] text-gray-500">
@@ -267,7 +220,7 @@ function CareerSection({ variants, items }) {
       <motion.ul variants={variants.list} className="space-y-4">
         {items.map(([t, e], i) => (
           <motion.li key={i} variants={variants.item} className="flex flex-col gap-1 md:flex-row md:items-baseline md:gap-6">
-            <span className="text-xs tracking-[0.2em] text-gray-400 md:w-24">{t}</span>
+            <span className="text-xs tracking-[0.2em] text-gray-400 md:w-24 md:shrink-0">{t}</span>
             <span className="text-base text-gray-100">{e}</span>
           </motion.li>
         ))}
@@ -322,7 +275,7 @@ function LinksSection({ variants }) {
   return (
     <motion.div
       variants={variants.list}
-      className="grid grid-cols-2 justify-items-center gap-x-6 gap-y-8 sm:grid-cols-3 md:grid-cols-5"
+      className="grid grid-cols-2 justify-items-center gap-x-6 gap-y-8 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5"
     >
       {links.map((link, i) => {
         const filename = link.icon.split("/").pop().replace(/\.[^/.]+$/, "");
@@ -333,14 +286,14 @@ function LinksSection({ variants }) {
             href={link.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex w-28 flex-col items-center gap-3 text-center"
+            className="group flex w-full min-w-0 flex-col items-center gap-3 text-center"
           >
             <div className="flex h-16 w-16 items-center justify-center rounded-full border border-white/10 bg-white/5 transition-colors duration-300 group-hover:border-white/40 group-hover:bg-white/10">
               <div className="relative h-12 w-12 overflow-hidden rounded-full bg-black/20">
                 <Image src={link.icon} alt={filename} fill className="object-cover" sizes="48px" />
               </div>
             </div>
-            <span className="text-xs tracking-[0.2em] text-gray-300">{filename}</span>
+            <span className="max-w-full text-xs tracking-wider text-gray-300 [overflow-wrap:anywhere]">{filename}</span>
           </motion.a>
         );
       })}
@@ -348,118 +301,9 @@ function LinksSection({ variants }) {
   );
 }
 
-function DesktopView({ copy }) {
-  const [index, setIndex] = useState(0);
-  const wheelLock = useRef(false);
-  const reduceMotion = useReducedMotion();
-  const variants = useMemo(() => createVariants(reduceMotion), [reduceMotion]);
-
-  const sections = useMemo(
-    () => [
-      { key: "career", title: copy.sectionTitles[0], content: <CareerSection variants={variants} items={copy.careerData} /> },
-      { key: "history", title: copy.sectionTitles[1], content: <HistorySection variants={variants} groups={copy.historyGroups} /> },
-      { key: "equipment", title: copy.sectionTitles[2], content: <EquipmentSection variants={variants} categories={copy.equipmentCategories} /> },
-      { key: "links", title: "Links", content: <LinksSection variants={variants} /> },
-    ],
-    [variants, copy]
-  );
-
-  const goNext = useCallback(
-    () => setIndex((i) => Math.min(i + 1, sections.length - 1)),
-    [sections.length]
-  );
-  const goPrev = useCallback(() => setIndex((i) => Math.max(i - 1, 0)), []);
-
-  useEffect(() => {
-    const onWheel = (e) => {
-      e.preventDefault();
-      if (wheelLock.current) return;
-      if (e.deltaY > 0) goNext(); else goPrev();
-      wheelLock.current = true;
-      setTimeout(() => { wheelLock.current = false; }, 900);
-    };
-    window.addEventListener("wheel", onWheel, { passive: false });
-    return () => window.removeEventListener("wheel", onWheel);
-  }, [goNext, goPrev]);
-
-  return (
-    <main className="relative min-h-[calc(100vh-60px)] bg-black text-white">
-      <AmbientBackground />
-      <ProfileBackdrop
-        className="hidden md:block right-24"
-        imageClassName="opacity-[0.22]"
-        frameClassName="overflow-hidden"
-      />
-      <motion.div initial="initial" animate="animate" className="absolute inset-x-0 top-12 z-10">
-        <div className="mx-auto max-w-6xl px-6">
-          <div className="flex items-center gap-4 text-gray-500">
-            <span className="text-[11px] tracking-[0.45em]">{copy.aboutLabel}</span>
-            <motion.span variants={variants.rule} className="h-px w-16 origin-left bg-white/40" />
-          </div>
-          <motion.h1 variants={variants.title} className="mt-3 text-4xl font-semibold md:text-5xl">
-            {copy.aboutTitle}
-          </motion.h1>
-          <motion.p
-            variants={variants.fade}
-            className="mt-3 text-sm tracking-[0.2em] text-gray-400 md:text-base"
-          >
-            {copy.repTitle}　板𠩤豪士<span className="ml-2 text-gray-500">（板原豪士）</span>
-          </motion.p>
-          <motion.p variants={variants.fade} className="mt-1 text-xs tracking-[0.35em] text-gray-500 md:text-sm">
-            GOSHI ITAHARA
-          </motion.p>
-        </div>
-      </motion.div>
-      <div className="relative z-10 mx-auto flex h-[calc(100vh-60px)] max-w-6xl items-center px-6">
-        <AnimatePresence mode="wait">
-          <motion.section
-            key={sections[index].key}
-            className="relative w-full"
-            variants={variants.section}
-            initial="initial"
-            animate="animate"
-            exit="exit"
-          >
-            <SectionShell index={index} title={sections[index].title} variants={variants} className="pt-16">
-              {sections[index].content}
-            </SectionShell>
-          </motion.section>
-        </AnimatePresence>
-      </div>
-
-      <nav className="absolute right-6 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-6">
-        {copy.sectionTitles.map((title, i) => {
-          const active = index === i;
-          return (
-            <button
-              key={title}
-              onClick={() => setIndex(i)}
-              className="group flex items-center gap-4 text-left"
-            >
-              <span className={`text-[11px] tracking-[0.4em] ${active ? "text-white" : "text-gray-600"}`}>
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <span className={`text-sm transition-colors ${active ? "text-white" : "text-gray-400"}`}>
-                {title}
-              </span>
-              <span className="relative h-12 w-[2px] bg-white/10">
-                {active && (
-                  <motion.span
-                    layoutId="about-nav"
-                    className="absolute inset-0 bg-white"
-                    transition={{ duration: reduceMotion ? 0 : 0.35, ease: [0.16, 1, 0.3, 1] }}
-                  />
-                )}
-              </span>
-            </button>
-          );
-        })}
-      </nav>
-    </main>
-  );
-}
-
-function MobileView({ copy }) {
+export default function AboutClient() {
+  const { isEn } = useLanguage();
+  const copy = isEn ? ABOUT_COPY.en : ABOUT_COPY.ja;
   const reduceMotion = useReducedMotion();
   const variants = useMemo(() => createVariants(reduceMotion), [reduceMotion]);
   const sections = [
@@ -470,15 +314,10 @@ function MobileView({ copy }) {
   ];
 
   return (
-    <main className="relative bg-black text-white">
+    <div className="relative bg-black text-white">
       <AmbientBackground />
-      <ProfileBackdrop
-        className="right-6 top-28"
-        imageClassName="opacity-[0.16]"
-        sizeClassName="h-[60vw] w-[60vw] min-h-[160px] min-w-[160px] max-h-[260px] max-w-[260px]"
-        frameClassName="overflow-hidden"
-      />
-      <div className="relative z-10 mx-auto flex max-w-3xl flex-col gap-12 px-6 py-12">
+      <ProfileBackdrop />
+      <div className="relative z-10 mx-auto max-w-6xl px-6 py-12">
         <motion.div initial="initial" animate="animate" className="mb-2">
           <div className="flex items-center gap-4 text-gray-500">
             <span className="text-[11px] tracking-[0.45em]">{copy.aboutLabel}</span>
@@ -497,28 +336,38 @@ function MobileView({ copy }) {
             GOSHI ITAHARA
           </motion.p>
         </motion.div>
-        {sections.map((section, index) => (
-          <motion.section
-            key={section.key}
-            variants={variants.section}
-            initial="initial"
-            whileInView="animate"
-            viewport={{ once: true, amount: 0.35 }}
+        <div className="mt-10 grid gap-10 lg:mt-16 lg:grid-cols-[minmax(0,1fr)_13rem] lg:gap-16">
+          <nav
+            aria-label={isEn ? "About sections" : "概要の目次"}
+            className="flex flex-wrap gap-x-6 border-y border-white/15 py-2 lg:sticky lg:top-10 lg:col-start-2 lg:row-start-1 lg:flex-col lg:self-start lg:border-y-0 lg:border-l lg:py-0 lg:pl-5"
           >
-            <SectionShell index={index} title={section.title} variants={variants}>
-              {section.content}
-            </SectionShell>
-          </motion.section>
-        ))}
+            {sections.map(({ key, title }, index) => (
+              <a key={key} href={`#${key}`} className="flex min-h-11 items-center gap-3 text-sm text-gray-300 hover:text-white">
+                <span className="text-[11px] tracking-widest text-gray-500">0{index + 1}</span>
+                {title}
+              </a>
+            ))}
+          </nav>
+          <div className="min-w-0 space-y-16 lg:col-start-1 lg:row-start-1 lg:space-y-24">
+            {sections.map((section, index) => (
+              <motion.section
+                id={section.key}
+                key={section.key}
+                tabIndex={-1}
+                className="scroll-mt-10"
+                variants={variants.section}
+                initial="initial"
+                whileInView="animate"
+                viewport={{ once: true, margin: "0px 0px 100px 0px" }}
+              >
+                <SectionShell index={index} title={section.title} variants={variants}>
+                  {section.content}
+                </SectionShell>
+              </motion.section>
+            ))}
+          </div>
+        </div>
       </div>
-    </main>
+    </div>
   );
-}
-
-export default function AboutClient() {
-  const width = useWindowSize();
-  const isSP = width > 0 && width < 640;
-  const { isEn } = useLanguage();
-  const copy = isEn ? ABOUT_COPY.en : ABOUT_COPY.ja;
-  return isSP ? <MobileView copy={copy} /> : <DesktopView copy={copy} />;
 }

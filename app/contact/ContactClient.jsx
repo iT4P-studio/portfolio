@@ -1,11 +1,14 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import AmbientBackground from "../components/AmbientBackground";
 import { useLanguage } from "../components/LanguageProvider";
 
 // Formspree のエンドポイント
 const FORMSPREE_ENDPOINT = "https://formspree.io/f/xvgapaag";
+
+const EMPTY_FORM = { name: "", email: "", message: "" };
 
 const createVariants = (reduceMotion) => {
   const baseEase = [0.16, 1, 0.3, 1];
@@ -42,81 +45,69 @@ const createVariants = (reduceMotion) => {
   };
 };
 
-function AmbientBackground() {
-  return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden">
-      <div
-        className="absolute inset-0 opacity-30"
-        style={{
-          backgroundImage:
-            "linear-gradient(rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.06) 1px, transparent 1px)",
-          backgroundSize: "120px 120px",
-        }}
-      />
-      <motion.div
-        className="absolute -top-32 -left-20 h-72 w-72 rounded-full bg-white/10 blur-3xl"
-        animate={{ opacity: [0.2, 0.45, 0.2], scale: [1, 1.08, 1] }}
-        transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
-      />
-      <motion.div
-        className="absolute bottom-0 right-0 h-96 w-96 rounded-full bg-white/10 blur-3xl"
-        animate={{ opacity: [0.15, 0.35, 0.15], scale: [1, 1.05, 1] }}
-        transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
-      />
-    </div>
-  );
-}
-
 export default function ContactClient() {
   const reduceMotion = useReducedMotion();
   const variants = useMemo(() => createVariants(reduceMotion), [reduceMotion]);
   const { isEn } = useLanguage();
-  // フォームプレビュー状態
-  const [preview, setPreview] = useState(false);
-  // 入力値を管理
-  const [formValues, setFormValues] = useState({ name: "", email: "", message: "" });
-  // 送信ステータス
-  const [status, setStatus] = useState({ ok: false, error: false, sent: false });
+  const [formValues, setFormValues] = useState(EMPTY_FORM);
+  const [step, setStep] = useState("edit");
+  const sending = step === "sending";
+  const inFlight = useRef(false);
 
-  // 入力変更ハンドラ
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormValues(prev => ({ ...prev, [name]: value }));
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+    event.target.setCustomValidity("");
+    setFormValues((prev) => ({ ...prev, [name]: value }));
   };
 
-  // 確認ボタン
-  const handlePreview = (e) => {
-    e.preventDefault();
-    setPreview(true);
-  };
+  const handlePreview = (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (form.elements.company.value) return;
 
-  // 送信処理
-  const handleSubmit = async () => {
-    const formData = new FormData();
-    formData.append("name", formValues.name);
-    formData.append("email", formValues.email);
-    formData.append("message", formValues.message);
-    formData.append("company", ""); // honeypot
-
-    const res = await fetch(FORMSPREE_ENDPOINT, {
-      method: "POST",
-      body: formData,
-      headers: { Accept: "application/json" },
-    });
-    if (res.ok) {
-      setStatus({ ok: true, error: false, sent: true });
-      setFormValues({ name: "", email: "", message: "" });
-    } else {
-      setStatus({ ok: false, error: true, sent: true });
+    const values = {};
+    for (const field of Object.keys(EMPTY_FORM)) {
+      const input = form.elements.namedItem(field);
+      values[field] = input.value.trim();
+      if (!values[field]) {
+        input.setCustomValidity(isEn ? "Please enter more than whitespace." : "空白以外の文字を入力してください。");
+        input.reportValidity();
+        return;
+      }
     }
-    setPreview(false);
+    setFormValues(values);
+    setStep("review");
   };
 
-  // 戻る
-  const handleBack = () => setPreview(false);
+  const handleSubmit = async () => {
+    if (inFlight.current || (step !== "review" && step !== "error")) return;
+    inFlight.current = true;
+    setStep("sending");
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      const data = new FormData();
+      for (const [key, value] of Object.entries(formValues)) data.append(key, value);
+      const response = await fetch(FORMSPREE_ENDPOINT, {
+        method: "POST",
+        body: data,
+        headers: { Accept: "application/json" },
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error("Form submission failed");
+      setFormValues(EMPTY_FORM);
+      setStep("success");
+    } catch {
+      setStep("error");
+    } finally {
+      clearTimeout(timer);
+      inFlight.current = false;
+    }
+  };
 
   return (
-    <main className="relative min-h-[calc(100vh-60px)] bg-black text-white">
+    <div className="relative min-h-[calc(100vh-60px)] bg-black text-white">
       <AmbientBackground />
       <div className="relative z-10 mx-auto max-w-6xl px-6 py-12">
         <motion.div variants={variants.container} initial="initial" animate="animate" className="grid gap-10 lg:grid-cols-[1.05fr_1fr]">
@@ -131,45 +122,27 @@ export default function ContactClient() {
                 ? "For bookings, editing, and schedule inquiries, feel free to contact me."
                 : "撮影や編集のご相談、スケジュールの確認など、お気軽にご連絡ください。"}
             </p>
-
-            <AnimatePresence mode="wait">
-              {status.sent && status.ok && (
-                <motion.p
-                  key="success"
-                  variants={variants.panel}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
-                  className="mt-6 text-sm text-emerald-300"
-                >
-                  {isEn ? "Sent successfully. Thank you!" : "送信しました。ありがとうございました！"}
-                </motion.p>
-              )}
-              {status.sent && status.error && (
-                <motion.p
-                  key="error"
-                  variants={variants.panel}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
-                  className="mt-6 text-sm text-rose-300"
-                >
-                  {isEn ? "Failed to send. Please try again later." : "送信に失敗しました。時間をおいて再度お試しください。"}
-                </motion.p>
-              )}
-            </AnimatePresence>
           </motion.div>
 
-          <motion.div variants={variants.panel} className="rounded-2xl border border-white/10 bg-white/5 p-6 shadow-[0_0_40px_rgba(255,255,255,0.05)]">
+          <motion.div variants={variants.panel} className="min-w-0 rounded-2xl border border-white/10 bg-white/5 p-6 shadow-[0_0_40px_rgba(255,255,255,0.05)]">
             <AnimatePresence mode="wait">
-              {preview ? (
+              {step === "success" ? (
+                <motion.div key="success" variants={variants.panel} initial="initial" animate="animate" exit="exit">
+                  <p role="status" className="text-emerald-300">
+                    {isEn ? "Your message has been sent. Thank you!" : "送信しました。ありがとうございました。"}
+                  </p>
+                  <button type="button" className="mt-6 text-sm underline underline-offset-4" onClick={() => setStep("edit")}>
+                    {isEn ? "Start a new message" : "新しくお問い合わせする"}
+                  </button>
+                </motion.div>
+              ) : step !== "edit" ? (
                 <motion.div
                   key="preview"
                   variants={variants.panel}
                   initial="initial"
                   animate="animate"
                   exit="exit"
-                  className="space-y-4 text-sm text-gray-100"
+                  className="space-y-4 text-sm text-gray-100 [overflow-wrap:anywhere]"
                 >
                   <div className="text-xs tracking-[0.35em] text-gray-400">PREVIEW</div>
                   <h2 className="text-xl font-semibold text-white">{isEn ? "Review" : "内容確認"}</h2>
@@ -177,25 +150,37 @@ export default function ContactClient() {
                   <div><span className="text-gray-400">{isEn ? "Email: " : "メールアドレス："}</span>{formValues.email}</div>
                   <div className="text-gray-400">{isEn ? "Message:" : "お問い合わせ内容："}</div>
                   <p className="whitespace-pre-wrap text-gray-100">{formValues.message}</p>
-                  <div className="flex gap-3 pt-2">
+                  {step === "error" && (
+                    <p role="alert" className="text-rose-300">
+                      {isEn
+                        ? "We couldn't confirm delivery. Your message is still here. Check your connection and try again."
+                        : "送信を確認できませんでした。入力内容は保持しています。通信環境を確認し、再度お試しください。"}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap gap-3 pt-2" aria-busy={sending}>
                     <button
-                      onClick={handleBack}
-                      className="rounded-full border border-white/20 px-5 py-2 text-sm text-white transition-colors hover:border-white/60 hover:bg-white/10"
+                      type="button"
+                      disabled={sending}
+                      onClick={() => setStep("edit")}
+                      className="disabled:cursor-wait disabled:opacity-50 rounded-full border border-white/20 px-5 py-2 text-sm text-white transition-colors hover:border-white/60 hover:bg-white/10"
                     >
                       {isEn ? "Back" : "戻る"}
                     </button>
                     <button
+                      type="button"
                       onClick={handleSubmit}
-                      className="rounded-full bg-white px-5 py-2 text-sm text-black transition-colors hover:bg-gray-200"
-                      disabled={status.sent && status.ok}
+                      className="disabled:cursor-wait disabled:opacity-50 rounded-full bg-white px-5 py-2 text-sm text-black transition-colors hover:bg-gray-200"
+                      disabled={sending}
                     >
-                      {isEn ? "Send" : "送信"}
+                      {sending ? (isEn ? "Sending..." : "送信中…") : (isEn ? "Send" : "送信")}
                     </button>
                   </div>
                 </motion.div>
               ) : (
                 <motion.form
                   key="form"
+                  onSubmit={handlePreview}
+                  method="post"
                   variants={variants.panel}
                   initial="initial"
                   animate="animate"
@@ -210,6 +195,7 @@ export default function ContactClient() {
                     <span className="mb-2 block text-xs tracking-[0.25em] text-gray-400">{isEn ? "NAME" : "お名前"}</span>
                     <input
                       name="name"
+                      autoComplete="name"
                       value={formValues.name}
                       onChange={handleChange}
                       required
@@ -222,6 +208,7 @@ export default function ContactClient() {
                     <input
                       type="email"
                       name="email"
+                      autoComplete="email"
                       value={formValues.email}
                       onChange={handleChange}
                       required
@@ -237,14 +224,13 @@ export default function ContactClient() {
                       value={formValues.message}
                       onChange={handleChange}
                       required
-                      className="w-full resize-none rounded-lg border border-white/25 bg-white/5 px-3 py-2 text-white outline-none transition-colors focus:border-white/60 focus:ring-1 focus:ring-white/30"
+                      className="w-full resize-y rounded-lg border border-white/25 bg-white/5 px-3 py-2 text-white outline-none transition-colors focus:border-white/60 focus:ring-1 focus:ring-white/30"
                     />
                   </label>
 
                   <button
-                    onClick={handlePreview}
-                    className="rounded-full border border-white/30 px-5 py-2 text-sm text-white transition-colors hover:border-white hover:bg-white/10"
-                    disabled={status.sent && status.ok}
+                    type="submit"
+                    className="disabled:cursor-wait disabled:opacity-50 rounded-full border border-white/30 px-5 py-2 text-sm text-white transition-colors hover:border-white hover:bg-white/10"
                   >
                     {isEn ? "Preview" : "内容確認"}
                   </button>
@@ -254,6 +240,6 @@ export default function ContactClient() {
           </motion.div>
         </motion.div>
       </div>
-    </main>
+    </div>
   );
 }

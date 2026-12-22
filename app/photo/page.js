@@ -1,12 +1,14 @@
 // app/photo/page.js
-import fs from "fs";
+import { HIGHLIGHT_IMAGE_NAMES, listPhotos, photosDir } from "./photoFiles";
 import path from "path";
 import exifr from "exifr";
 import { EXIF_PICK_FIELDS, buildExifInfo, formatDate, getShotTimestamp } from "./exifFormat";
 import xPhotosData from "./xPhotosData";
+import { getPhotoGenre } from "./photoGenres";
 import PhotoGrid from "./PhotoGrid";
 
 export const runtime = "nodejs";
+
 export const metadata = {
   title: "Photo Works",
   description: "撮影実績・フォトギャラリー。スポーツ・イベント・ステージ撮影を中心に掲載。",
@@ -67,18 +69,9 @@ const getTweetDateFromId = (id) => {
 
 export default async function PhotoPage() {
   // 1) public/photos からローカル画像を取得し、撮影日(EXIF)で新しい順に並べ替え
-  const photosDir = path.join(process.cwd(), "public", "photos");
-  const allFiles = fs.existsSync(photosDir) ? fs.readdirSync(photosDir) : [];
   const exifrParse = await getExifrParser();
-
-  const imageFiles = allFiles.filter((file) => {
-    const ext = path.extname(file).toLowerCase();
-    return [".jpg", ".jpeg", ".png", ".webp"].includes(ext);
-  });
-
-  // birthtimeMs が無い環境もあるので ctimeMs / mtimeMs をフォールバック
   const localWithTime = await Promise.all(
-    imageFiles.map(async (file) => {
+    listPhotos().map(async ({ file, thumbnail }) => {
       const full = path.join(photosDir, file);
       let shotTs = 0;
       let exifInfo = null;
@@ -99,6 +92,8 @@ export default async function PhotoPage() {
 
       return {
         src: `/photos/${file}`,
+        thumbnail: `/thumbnails/${thumbnail}`,
+        genre: getPhotoGenre(file),
         isLocal: true,
         _ts: ts,
         exif: exifInfo,
@@ -107,11 +102,11 @@ export default async function PhotoPage() {
   );
 
   const stripTimestamp = (item) => {
-    const base = { src: item.src, isLocal: item.isLocal };
+    const base = { src: item.src, isLocal: item.isLocal, genre: item.genre };
+    if (item.thumbnail) base.thumbnail = item.thumbnail;
     if (item.postUrl) base.postUrl = item.postUrl;
     if (item.exif) base.exif = item.exif;
     if (item.publishedDate) base.publishedDate = item.publishedDate;
-    if (Number.isFinite(item._ts) && item._ts > 0) base.sortTs = item._ts;
     return base;
   };
 
@@ -131,6 +126,7 @@ export default async function PhotoPage() {
 
       return {
         src: item.imageUrl,
+        genre: item.genre ?? "other",
         isLocal: false,
         postUrl: item.postUrl,
         publishedDate: postedDate ? formatDate(postedDate) : null,
@@ -146,7 +142,7 @@ export default async function PhotoPage() {
 
   return (
     <div>
-      <PhotoGrid images={allImages} />
+      <PhotoGrid images={allImages} highlightImageNames={HIGHLIGHT_IMAGE_NAMES} />
     </div>
   );
 }

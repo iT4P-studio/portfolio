@@ -1,12 +1,23 @@
 // components/Header.jsx
 "use client";
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLanguage } from './LanguageProvider';
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
   const { isEn, setLang } = useLanguage();
+  const closeMenu = () => menuRef.current.close();
+
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const closeOnDesktop = () => {
+      if (desktop.matches) menuRef.current.close();
+    };
+    desktop.addEventListener('change', closeOnDesktop);
+    return () => desktop.removeEventListener('change', closeOnDesktop);
+  }, []);
   const navLinks = [
     { href: '/photo', label: isEn ? 'Photo Works' : '写真作品' },
     { href: '/movie', label: isEn ? 'Movie Works' : '映像作品' },
@@ -80,7 +91,17 @@ export default function Header() {
           </div>
 
           {/* モバイル用ハンバーガボタン */}
-          <button className="lg:hidden" onClick={() => setMenuOpen(true)}>
+          <button
+            type="button"
+            aria-controls="mobile-menu"
+            aria-expanded={menuOpen}
+            aria-haspopup="dialog"
+            className="grid h-11 w-11 place-items-center lg:hidden"
+            onClick={() => {
+              menuRef.current.showModal();
+              setMenuOpen(true);
+            }}
+          >
             <img src="/menu-btn.png" alt="Menu" className="h-6 w-6" />
           </button>
         </div>
@@ -93,16 +114,21 @@ export default function Header() {
       </div>
 
       {/* モバイルメニュー */}
-      <div
-        className={`fixed top-0 left-0 z-50 h-screen w-3/4 bg-black transform transition-transform duration-300 ${
-          menuOpen ? 'translate-x-0' : '-translate-x-full'
-        } lg:hidden`}
+      <dialog
+        ref={menuRef}
+        id="mobile-menu"
+        aria-label={isEn ? 'Navigation' : 'ナビゲーション'}
+        className="fixed inset-0 m-0 h-dvh max-h-none w-3/4 max-w-sm overflow-y-auto overscroll-contain bg-black p-0 text-white backdrop:bg-black/60"
+        onClose={() => setMenuOpen(false)}
+        onClick={(event) => {
+          if (event.target === event.currentTarget && event.clientX >= event.currentTarget.getBoundingClientRect().right) closeMenu();
+        }}
       >
-        <button className="absolute top-4 right-4 text-white text-2xl" onClick={() => setMenuOpen(false)}>
+        <button type="button" aria-label={isEn ? 'Close menu' : 'メニューを閉じる'} className="absolute top-3 right-3 h-11 w-11 text-2xl" onClick={closeMenu}>
           ×
         </button>
-        <nav className="mt-16 flex flex-col space-y-6 px-6">
-          <Link href="/" className="text-white text-xl" onClick={() => setMenuOpen(false)}>
+        <nav className="mt-16 flex flex-col space-y-6 px-6 pb-10">
+          <Link href="/" className="text-white text-xl" onClick={closeMenu}>
             {isEn ? 'Home' : 'ホーム'}
           </Link>
           {navLinks.map(link => (
@@ -110,7 +136,7 @@ export default function Header() {
               key={link.href}
               href={link.href}
               className="text-white text-xl"
-              onClick={() => setMenuOpen(false)}
+              onClick={closeMenu}
             >
               {link.label}
             </Link>
@@ -141,7 +167,7 @@ export default function Header() {
             </a>
           </div>
         </nav>
-      </div>
+      </dialog>
     </header>
   );
 }
