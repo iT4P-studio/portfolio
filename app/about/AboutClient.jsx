@@ -6,6 +6,8 @@ import Image from "next/image";
 import AmbientBackground from "../components/AmbientBackground";
 import { useLanguage } from "../components/LanguageProvider";
 
+const cameras = ["Nikon Z9", "Nikon Z8", "Nikon Z6", "Nikon ZR"];
+
 const ABOUT_COPY = {
   ja: {
     sectionTitles: ["経歴", "撮影歴", "所有機材", "Links"],
@@ -41,7 +43,7 @@ const ABOUT_COPY = {
       },
     ],
     equipmentCategories: [
-      { category: "カメラ", items: ["Nikon Z9", "Nikon Z8", "Nikon Z6"] },
+      { category: "カメラ", items: cameras },
       {
         category: "レンズ",
         items: [
@@ -56,8 +58,6 @@ const ABOUT_COPY = {
       { category: "自動車", items: ["GR86"] },
     ],
     repTitle: "代表",
-    aboutLabel: "ABOUT",
-    aboutTitle: "About",
   },
   en: {
     sectionTitles: ["Career", "Shooting Experience", "Equipment", "Links"],
@@ -93,7 +93,7 @@ const ABOUT_COPY = {
       },
     ],
     equipmentCategories: [
-      { category: "Camera", items: ["Nikon Z9", "Nikon Z8", "Nikon Z6"] },
+      { category: "Camera", items: cameras },
       {
         category: "Lenses",
         items: [
@@ -108,8 +108,6 @@ const ABOUT_COPY = {
       { category: "Vehicle", items: ["GR86"] },
     ],
     repTitle: "Representative",
-    aboutLabel: "ABOUT",
-    aboutTitle: "About",
   },
 };
 
@@ -173,26 +171,6 @@ const createVariants = (reduceMotion) => {
     },
   };
 };
-
-function ProfileBackdrop() {
-  const maskStyle = {
-    WebkitMaskImage: "radial-gradient(circle, rgba(0,0,0,1) 62%, rgba(0,0,0,0) 100%)",
-    maskImage: "radial-gradient(circle, rgba(0,0,0,1) 62%, rgba(0,0,0,0) 100%)",
-  };
-  return (
-    <div className="pointer-events-none absolute right-6 top-0 lg:right-16">
-      <div className="relative aspect-square w-[60vw] max-w-[260px] overflow-hidden opacity-[0.16] lg:w-[38vw] lg:max-w-[420px] lg:opacity-[0.22]" style={maskStyle}>
-        <Image
-          src="/icons/Z6ii_260212_1.jpg"
-          alt=""
-          fill
-          sizes="(max-width: 640px) 60vw, 38vw"
-          className="object-cover shadow-[0_0_80px_rgba(255,255,255,0.08)]"
-        />
-      </div>
-    </div>
-  );
-}
 
 function SectionShell({ index, title, variants, children }) {
   return (
@@ -316,25 +294,37 @@ export default function AboutClient() {
   return (
     <div className="relative bg-black text-white">
       <AmbientBackground />
-      <ProfileBackdrop />
-      <div className="relative z-10 mx-auto max-w-6xl px-6 py-12">
-        <motion.div initial="initial" animate="animate" className="mb-2">
-          <div className="flex items-center gap-4 text-gray-500">
-            <span className="text-[11px] tracking-[0.45em]">{copy.aboutLabel}</span>
-            <motion.span variants={variants.rule} className="h-px w-16 origin-left bg-white/40" />
+      <div className="relative z-10 mx-auto max-w-6xl px-6 pb-12 pt-10 md:pt-12">
+        <motion.div
+          initial="initial"
+          animate="animate"
+          className="grid items-center gap-6 md:grid-cols-[5fr_7fr] md:gap-10 lg:gap-16"
+        >
+          <div>
+            <motion.h1 variants={variants.title} className="text-5xl font-semibold tracking-tight md:text-6xl lg:text-7xl">
+              About
+            </motion.h1>
+            <div className="mt-6 flex items-center gap-3 text-xs tracking-[0.2em] text-gray-400 lg:mt-10">
+              <motion.span variants={variants.rule} className="h-px w-10 origin-left bg-white/40" />
+              {copy.repTitle}
+            </div>
+            <motion.p variants={variants.fade} className="mt-2 text-xl font-medium tracking-widest lg:text-2xl">
+              板𠩤豪士<span className="ml-1 text-sm text-gray-400">（板原豪士）</span>
+            </motion.p>
+            <motion.p variants={variants.fade} className="mt-2 text-xs tracking-[0.3em] text-gray-400">
+              GOSHI ITAHARA
+            </motion.p>
           </div>
-          <motion.h1 variants={variants.title} className="mt-3 text-4xl font-semibold md:text-5xl">
-            {copy.aboutTitle}
-          </motion.h1>
-          <motion.p
-            variants={variants.fade}
-            className="mt-3 text-sm tracking-[0.2em] text-gray-400 md:text-base"
-          >
-            {copy.repTitle}　板𠩤豪士<span className="ml-2 text-gray-500">（板原豪士）</span>
-          </motion.p>
-          <motion.p variants={variants.fade} className="mt-1 text-xs tracking-[0.35em] text-gray-500 md:text-sm">
-            GOSHI ITAHARA
-          </motion.p>
+          <motion.div variants={variants.fade} className="relative aspect-video md:aspect-[2/1]">
+            <Image
+              src="/icons/Z6ii_260212_1.jpg"
+              alt={isEn ? "Goshi Itahara photographing an event" : "カメラを構える板𠩤豪士"}
+              fill
+              priority
+              sizes="(min-width: 1152px) 607px, (min-width: 768px) 55vw, 100vw"
+              className="object-cover object-[center_46%]"
+            />
+          </motion.div>
         </motion.div>
         <div className="mt-10 grid gap-10 lg:mt-16 lg:grid-cols-[minmax(0,1fr)_13rem] lg:gap-16">
           <nav

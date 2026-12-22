@@ -20,10 +20,6 @@ export default function PhotoGrid({ images, highlightImageNames = [] }) {
     ss: 'SS',
     iso: 'ISO',
     iris: 'IRIS',
-    highlight: 'Highlight',
-    highlightDescription: isEn ? 'Featured selection' : 'ピックアップ作品',
-    otherWorks: 'Other works',
-    otherWorksDescription: isEn ? 'Archive and recent works' : 'その他の作品',
   }), [isEn]);
 
   const formatIris = (value) => {
@@ -159,10 +155,7 @@ export default function PhotoGrid({ images, highlightImageNames = [] }) {
       <motion.div initial={entrance.initial} animate={entrance.animate}>
         {highlightImages.length > 0 && (
           <section className="mb-14">
-            <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-2xl font-semibold md:text-3xl">{labels.highlight}</h2>
-              <p className="text-sm text-gray-400">{labels.highlightDescription}</p>
-            </div>
+            <h2 className="mb-5 text-2xl font-semibold md:text-3xl">Highlight</h2>
             <div className={`grid items-start gap-4 md:grid-cols-2 ${highlightImages.length === 5 ? 'lg:grid-cols-4' : ''}`}>
               {highlightImages.map((item, index) => renderGridItem(item, {
                 cardClassName: index === 0 && highlightImages.length === 5 ? 'md:col-span-2 lg:row-span-2' : '',
@@ -175,10 +168,7 @@ export default function PhotoGrid({ images, highlightImageNames = [] }) {
         {tileImages.length > 0 && (
           <section>
             {highlightImages.length > 0 && (
-              <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-2xl font-semibold md:text-3xl">{labels.otherWorks}</h2>
-                <p className="text-sm text-gray-400">{labels.otherWorksDescription}</p>
-              </div>
+              <h2 className="mb-5 text-2xl font-semibold md:text-3xl">Other works</h2>
             )}
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
               {tileImages.map((item) => renderGridItem(item))}
